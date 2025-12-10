@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<title>SecureShop</title>
+<style>
+body{font-family:Arial;background:#f4f6f9;padding:30px}
+.container{max-width:900px;margin:auto}
+.products{display:flex;gap:20px;flex-wrap:wrap}
+.card{
+ background:#fff;padding:15px;border-radius:10px;width:30%;
+ box-shadow:0 5px 15px rgba(0,0,0,.1)
+}
+button{width:100%;padding:10px;margin-top:10px;background:#4CAF50;color:#fff;border:none;border-radius:5px;cursor:pointer}
+button:hover{background:#43a047}
+.hidden{display:none}
+input{width:100%;padding:10px;margin-top:10px}
+.error{color:red;font-size:14px}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h2>🛍 Электронды дүкен</h2>
+
+<!-- PRODUCTS -->
+<div id="shop" class="products">
+ <div class="card">
+  <h3>📱 Смартфон</h3><p>300 000 ₸</p>
+  <button onclick="addToCart('Смартфон',300000)">Корзинаға</button>
+ </div>
+ <div class="card">
+  <h3>💻 Ноутбук</h3><p>500 000 ₸</p>
+  <button onclick="addToCart('Ноутбук',500000)">Корзинаға</button>
+ </div>
+ <div class="card">
+  <h3>🎧 Құлаққап</h3><p>50 000 ₸</p>
+  <button onclick="addToCart('Құлаққап',50000)">Корзинаға</button>
+ </div>
+</div>
+
+<button onclick="openCart()">🧺 Корзина</button>
+
+<!-- CART -->
+<div id="cart" class="hidden">
+ <h3>Корзина</h3>
+ <p id="cartItems"></p>
+ <p id="total"></p>
+ <button onclick="openPayment()">Төлемге өту</button>
+</div>
+
+<!-- PAYMENT -->
+<div id="payment" class="hidden">
+<h3>🔒 Secure Payment</h3>
+
+<input id="card" placeholder="Карта нөмірі" maxlength="16">
+<p id="cardErr" class="error"></p>
+
+<input id="expiry" placeholder="MM/YY">
+<p id="expErr" class="error"></p>
+
+<input id="cvv" type="password" placeholder="CVV (3 сан)" maxlength="3">
+<p id="cvvErr" class="error"></p>
+
+<button onclick="validateCard()">Жалғастыру</button>
+</div>
+
+<!-- OTP -->
+<div id="otp" class="hidden">
+ <h3>OTP растау</h3>
+ <input id="otpInput" placeholder="OTP енгізіңіз">
+ <p id="otpErr" class="error"></p>
+ <button onclick="checkOTP()">Төлемді аяқтау</button>
+</div>
+
+<!-- SUCCESS -->
+<div id="success" class="hidden">
+ <h2 style="color:green">✅ Төлем сәтті өтті</h2>
+</div>
+
+</div>
+
+<script>
+let cart=[], sum=0, otpCode="";
+
+// Элементтерді алу
+const shop = document.getElementById("shop");
+const cartDiv = document.getElementById("cart");
+const cartItems = document.getElementById("cartItems");
+const total = document.getElementById("total");
+
+const payment = document.getElementById("payment");
+const cardInput = document.getElementById("card");
+const expiryInput = document.getElementById("expiry");
+const cvvInput = document.getElementById("cvv");
+
+const otpDiv = document.getElementById("otp");
+const otpInput = document.getElementById("otpInput");
+const otpErr = document.getElementById("otpErr");
+
+const success = document.getElementById("success");
+const cardErr = document.getElementById("cardErr");
+const expErr = document.getElementById("expErr");
+const cvvErr = document.getElementById("cvvErr");
+
+// Корзинаға қосу
+function addToCart(name,price){
+ cart.push(name);
+ sum+=price;
+ alert(name + " корзинаға қосылды");
+}
+
+function openCart(){
+ shop.classList.add("hidden");
+ cartDiv.classList.remove("hidden");
+ cartItems.innerText = cart.join(", ");
+ total.innerText = "Жалпы: " + sum + " ₸";
+}
+
+function openPayment(){
+ cartDiv.classList.add("hidden");
+ payment.classList.remove("hidden");
+}
+
+// Luhn алгоритмі
+function luhnCheck(num){
+ let sum=0, alt=false;
+ for(let i=num.length-1;i>=0;i--){
+  let n=parseInt(num[i]);
+  if(alt){n*=2;if(n>9)n-=9}
+  sum+=n; alt=!alt;
+ }
+ return sum%10===0;
+}
+
+// Тек бекітілген карталар
+const allowedCards=["4111111111111111","5555555555554444"];
+
+function validateCard(){
+ cardErr.innerText=expErr.innerText=cvvErr.innerText="";
+
+ let card=cardInput.value.trim();
+ let exp=expiryInput.value.trim();
+ let cvv=cvvInput.value.trim();
+
+ // карта нөмірі
+ if(!allowedCards.includes(card) || !luhnCheck(card)){
+   cardErr.innerText="Бұл карта қабылданбайды";
+   return;
+ }
+
+ // MM/YY тексеру
+ if(!/^\d{2}\/\d{2}$/.test(exp)){
+   expErr.innerText="MM/YY форматында";
+   return;
+ }
+ let [mm,yy] = exp.split("/").map(Number);
+ let now = new Date();
+ let curYY = now.getFullYear()%100;
+ let curMM = now.getMonth()+1;
+ if(mm<1||mm>12||yy<curYY||(yy===curYY && mm<curMM)){
+   expErr.innerText="Карта мерзімі жарамсыз";
+   return;
+ }
+
+ // CVV
+ if(!/^\d{3}$/.test(cvv)){
+   cvvErr.innerText="CVV 3 сан болуы керек";
+   return;
+ }
+
+ generateOTP();
+}
+
+// OTP генерациясы
+function generateOTP(){
+ otpCode = Math.floor(100000 + Math.random()*900000).toString();
+
+ // notification орнына alert қолдану
+ alert("Сіздің OTP кодыңыз: " + otpCode);
+
+ payment.classList.add("hidden");
+ otpDiv.classList.remove("hidden");
+}
+
+
+function checkOTP(){
+ if(otpInput.value !== otpCode){
+   otpErr.innerText="OTP қате!";
+   return;
+ }
+ otpDiv.classList.add("hidden");
+ success.classList.remove("hidden");
+}
+</script>
+
+</body>
+</html>
